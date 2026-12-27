@@ -1,3 +1,6 @@
+/// 🤖 Generated wholely or partially with Claude Code (Claude Opus 5.6)
+library;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -157,9 +160,13 @@ class EditorState extends State<Editor> {
   }();
   Tool get currentTool => _currentTool;
   set currentTool(Tool tool) {
-    final oldTool = _currentTool;
-    if (oldTool.toolId != tool.toolId && oldTool != Tool.textEditing) {
-      _previousTool = oldTool;
+    // Read this before changing [_currentTool], which it's initialized from.
+    final lastNonTextTool = _lastNonTextTool;
+    if (tool != Tool.textEditing) {
+      if (lastNonTextTool != null && lastNonTextTool.toolId != tool.toolId) {
+        _previousTool = lastNonTextTool;
+      }
+      _lastNonTextTool = tool;
     }
     _currentTool = tool;
     if (tool is! Eraser) _lastNonEraserTool = tool;
@@ -177,9 +184,15 @@ class EditorState extends State<Editor> {
   ValueNotifier<QuillStruct?> quillFocus = ValueNotifier(null);
   final ValueNotifier<int> toggleColorOptionsSignal = ValueNotifier(0);
 
-  /// The tool that was active before the current one,
+  /// The last [currentTool] value that wasn't [Tool.textEditing], if any.
+  late Tool? _lastNonTextTool = _currentTool == Tool.textEditing
+      ? null
+      : _currentTool;
+
+  /// The tool that was active before [_lastNonTextTool],
   /// used by the Apple Pencil "switch to previous tool" action.
-  /// Never [Tool.textEditing].
+  /// Text editing is skipped, so this is never [Tool.textEditing]
+  /// and never the same kind of tool as [_lastNonTextTool].
   Tool? _previousTool;
 
   /// The last non-Eraser [currentTool] value.
@@ -841,8 +854,12 @@ class EditorState extends State<Editor> {
       case .toggleEraser:
         _setTool(Eraser());
       case .previousTool:
+        // When editing text, return to the tool used before text editing.
         // Fall back to toggling the eraser until a second tool has been used.
-        _setTool(_previousTool ?? Eraser());
+        final previousTool = currentTool == Tool.textEditing
+            ? _lastNonTextTool
+            : _previousTool;
+        _setTool(previousTool ?? Eraser());
       case .toggleColors:
         toggleColorOptionsSignal.value++;
       case .fountainPen:

@@ -1,3 +1,6 @@
+/// 🤖 Generated wholely or partially with Claude Code (Claude Opus 5.6)
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -85,6 +88,63 @@ void main() {
       state.currentTool = fountainPen;
       state.currentTool = Tool.textEditing;
       state.currentTool = Highlighter.currentHighlighter;
+
+      doubleTap(state);
+      expect(state.currentTool, same(fountainPen));
+    });
+
+    testWidgets('pen -> text editing -> pen keeps the previous tool', (
+      tester,
+    ) async {
+      final state = await openEditor(tester, 'pen-text-pen');
+
+      final highlighter = Highlighter.currentHighlighter;
+      final fountainPen = Pen.fountainPen();
+      state.currentTool = highlighter;
+      state.currentTool = fountainPen;
+      state.currentTool = Tool.textEditing;
+      state.currentTool = fountainPen;
+
+      doubleTap(state);
+      expect(state.currentTool, same(highlighter));
+    });
+
+    testWidgets('pen -> text editing -> pen still falls back to the eraser', (
+      tester,
+    ) async {
+      final state = await openEditor(tester, 'pen-text-pen-fallback');
+      final initialTool = state.currentTool;
+      expect(initialTool, isA<Pen>());
+
+      state.currentTool = Tool.textEditing;
+      state.currentTool = initialTool;
+
+      doubleTap(state);
+      expect(state.currentTool, isA<Eraser>());
+    });
+
+    testWidgets('remembers the tool used before text editing', (tester) async {
+      final state = await openEditor(tester, 'highlighter-text-pen');
+
+      final highlighter = Highlighter.currentHighlighter;
+      final fountainPen = Pen.fountainPen();
+      state.currentTool = fountainPen;
+      state.currentTool = highlighter;
+      state.currentTool = Tool.textEditing;
+      // Leaving text editing in the toolbar always selects the current pen.
+      state.currentTool = fountainPen;
+
+      doubleTap(state);
+      expect(state.currentTool, same(highlighter));
+    });
+
+    testWidgets('returns to the last tool while editing text', (tester) async {
+      final state = await openEditor(tester, 'during-text');
+
+      final fountainPen = Pen.fountainPen();
+      state.currentTool = Highlighter.currentHighlighter;
+      state.currentTool = fountainPen;
+      state.currentTool = Tool.textEditing;
 
       doubleTap(state);
       expect(state.currentTool, same(fountainPen));
